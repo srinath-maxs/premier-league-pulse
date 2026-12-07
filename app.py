@@ -18,5 +18,6 @@ nav = st.navigation([
     st.Page("views/home.py", title="Home", icon="⚽", default=True),
     st.Page("views/league_overview.py", title="League Overview", icon="📊"),
     st.Page("views/team_comparison.py", title="Team Comparison", icon="🆚"),
+    st.Page("views/season_predictor.py", title="Season Predictor", icon="🔮"),
 ])
 nav.run()

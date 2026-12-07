@@ -19,8 +19,9 @@ RINGS = [
     {"href": "team_comparison", "label": "Team Comparison", "icon": ICON_COMPARE, "live": True,
      "tip": "Any club and season against any other, even from different eras. "
             "Try Arsenal 2025/26 vs Liverpool 2019/20."},
-    {"href": None, "label": "Season Predictor", "icon": ICON_PREDICT, "live": False,
-     "tip": "Coming soon: title, top-4 and relegation odds from 10,000 simulated seasons."},
+    {"href": "season_predictor", "label": "Season Predictor", "icon": ICON_PREDICT, "live": True,
+     "tip": "2026/27 title, top-4 and relegation chances from 10,000 simulated seasons, "
+            "checked against every season since 2015/16."},
 ]
 
 st.markdown(f"""

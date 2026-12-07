@@ -8,7 +8,7 @@ An end-to-end analytics project covering every Premier League season from **2014
 
 **👉 Live dashboard: [pl-tracker-srinath-8keccaagskcutxicsgvjqu.streamlit.app](https://pl-tracker-srinath-8keccaagskcutxicsgvjqu.streamlit.app)**
 
-> 🚧 **Status:** League Overview and Team Comparison dashboards live. Season Predictor in progress.
+> ✅ **Status:** all three dashboards live: League Overview, Team Comparison and Season Predictor (2026/27).
 
 ---
 
@@ -28,7 +28,29 @@ An end-to-end analytics project covering every Premier League season from **2014
 | **League Overview** | Season filter; spending vs points; age vs points; growth trends by club; efficiency ranking; manager changes; competitive balance; promoted teams; the COVID "no fans" season |
 | **Season Predictor** | Title / top-4 / relegation odds, updated each gameweek; which factors matter most (SHAP) |
 
-## Phase 1 headline numbers
+## Season Predictor: how it works
+
+1. **Team ratings:** every club gets an attack and a defence rating, fitted to recent Premier League results with recent matches counting most (a four-month-old match counts half as much as one played this week). Promoted clubs start from what promoted teams have typically looked like.
+2. **Simulation:** every remaining match is played out 10,000 times with random Poisson scorelines, with a little extra randomness in team strength because ratings are estimates.
+3. **Backtest:** the same method, run from the same point of every season since 2015/16 (as many games in as the current season), using only the results available then. Figures below are from 8 games in:
+
+| | This model | Simple baseline |
+|---|---|---|
+| Final points, average error per team | **7.1** | 11.5 (keep the current pace) |
+| Final position, average error | **2.2 places** | – |
+| Title-odds error (Brier score) | **0.53** | 0.95 (every club equal) |
+| Relegation-odds error (Brier score) | **1.25** | 2.55 (every club equal) |
+| Relegated teams in its predicted bottom 3 | **2.1 of 3** | – |
+
+### Updating the predictions during the season
+```bash
+curl -L -o data/manual/season-2627.csv https://www.football-data.co.uk/mmz4281/2627/E0.csv
+python src/predict.py
+git add . && git commit -m "Update predictions" && git push
+```
+Each run adds a snapshot, so the app shows how the odds change over the season.
+
+## Headline findings
 
 - **Squad value explains a lot:** correlation of 0.77 between points and squad value relative to the season average (2014/15–2024/25).
 - **Age barely matters on its own:** correlation of −0.10 between points and appearance-weighted age.
@@ -45,13 +67,15 @@ premier-league-pulse/
 ├── views/                 # dashboard pages
 │   ├── home.py
 │   ├── league_overview.py
-│   └── team_comparison.py
+│   ├── team_comparison.py
+│   └── season_predictor.py
 ├── src/
 │   ├── config.py          # seasons, sources, team name mapping
 │   ├── fetch_data.py      # Step 1: download raw data
 │   ├── build_dataset.py   # Step 2: build the clean tables
 │   ├── managers.py        # managerial changes worked out from match records
 │   ├── analysis.py        # Step 3: manager-bounce comparison
+│   ├── predict.py         # Step 4: Season Predictor (ratings, simulation, backtest)
 │   └── ui.py              # shared dashboard helpers (colours, charts)
 ├── data/
 │   ├── raw/               # downloaded files (not in git: ~300 MB)
@@ -68,6 +92,7 @@ pip install -r requirements.txt
 python src/fetch_data.py      # downloads ~300 MB, a few minutes
 python src/build_dataset.py   # builds data/processed/
 python src/analysis.py        # manager-bounce comparison
+python src/predict.py         # Season Predictor + backtest
 streamlit run app.py          # opens the dashboard in your browser
 ```
 
@@ -80,6 +105,7 @@ The processed data is already in the repo, so to just view the dashboard you onl
 | Match results, shots | [football-data.co.uk](https://www.football-data.co.uk/) via [datasets/football-datasets](https://github.com/datasets/football-datasets) | 2014/15–2025/26, complete |
 | Squads, ages, market values, transfers | [Transfermarkt](https://www.transfermarkt.com/) via [salimt/football-datasets](https://github.com/salimt/football-datasets) | 2014/15–2024/25 complete; 2025/26 early season only |
 | Managers and managerial changes | Transfermarkt match records ([dcaribou/transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets)): the manager in charge of each team in every match | All seasons, every match |
+| 2026/27 results so far (Season Predictor) | [football-data.co.uk](https://www.football-data.co.uk/), saved in `data/manual/season-2627.csv` | Updated by re-downloading |
 | How each manager left (sacked, resigned…) | Wikipedia season pages, saved in `data/manual/` | All seasons |
 
 ### How the data was checked
