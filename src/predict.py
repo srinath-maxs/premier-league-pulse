@@ -40,10 +40,11 @@ CURRENT_SEASON = "2026/27"
 CURRENT_FILE = MANUAL / "season-2627.csv"
 
 HALF_LIFE_DAYS = 120       # a match this old counts half as much as a match today
-RIDGE = 2.0                # how strongly ratings are pulled towards their starting point
+RIDGE = 6.0                # how strongly ratings are pulled towards their starting point
 STRENGTH_NOISE = 0.08      # per-simulation uncertainty in each team's ratings
 N_SIMS = 10_000
 SEED = 7
+USE_VALUE_PRIOR = True     # pull non-promoted clubs towards a rating based on last season's squad value
 DEFAULT_PROMOTED = (-0.25, -0.25)   # (attack, defence) before any history is available
 
 DISPLAY = {k: v[1] for k, v in TEAMS.items()}
@@ -211,12 +212,60 @@ def promoted_prior(history: pd.DataFrame, before_season: str) -> tuple[float, fl
     return tuple(np.mean(vals, axis=0)) if vals else DEFAULT_PROMOTED
 
 
+_END_RATINGS: dict = {}
+
+
+def end_of_season_ratings(history: pd.DataFrame, season: str) -> pd.DataFrame:
+    """Attack/defence ratings fitted on one complete season (cached)."""
+    if season not in _END_RATINGS:
+        this = history[history.season == season]
+        teams = sorted(set(this.home_team))
+        model = fit(this, this.date.max() + pd.Timedelta(days=1), teams, {})
+        _END_RATINGS[season] = pd.DataFrame({"team": teams, "att": [model["att"][t] for t in teams],
+                                             "def": [model["def"][t] for t in teams]})
+    return _END_RATINGS[season]
+
+
+def squad_values() -> pd.DataFrame:
+    s = pd.read_csv(PROCESSED / "team_seasons.csv")
+    return s[["season", "team", "squad_value_vs_avg"]].dropna()
+
+
+def value_coefficients(history: pd.DataFrame, before_season: str) -> tuple[float, float]:
+    """How much a club's rating tends to follow its squad value from the season before.
+    Fitted only on seasons before `before_season` (no peeking at the future)."""
+    vals = squad_values()
+    seasons = sorted(s for s in history.season.unique() if s < before_season)
+    rows = []
+    for prev, s in zip(seasons, seasons[1:]):
+        r = end_of_season_ratings(history, s).merge(
+            vals[vals.season == prev][["team", "squad_value_vs_avg"]], on="team")
+        rows.append(r)
+    if not rows:
+        return 0.0, 0.0
+    d = pd.concat(rows)
+    x = np.log(d.squad_value_vs_avg)
+    # slope through the origin: an average-value squad (log 1 = 0) gets a 0 prior
+    return float((x * d.att).sum() / (x * x).sum()), float((x * d["def"]).sum() / (x * x).sum())
+
+
 def priors_for(history, season, teams):
+    """Starting ratings each club is pulled towards before its results come in.
+    Promoted clubs: what promoted teams have typically looked like.
+    Other clubs (if USE_VALUE_PRIOR): based on last season's squad value vs the league average."""
     seasons = sorted(history.season.unique())
     prev = [s for s in seasons if s < season]
     prev_teams = set(history[history.season == prev[-1]].home_team) if prev else set()
     pp = promoted_prior(history, season)
-    return {t: (pp if t not in prev_teams else (0.0, 0.0)) for t in teams}, pp
+    prior = {t: (pp if t not in prev_teams else (0.0, 0.0)) for t in teams}
+    if USE_VALUE_PRIOR and prev:
+        ca, cd = value_coefficients(history, season)
+        v = squad_values()
+        v = v[v.season == prev[-1]].set_index("team").squad_value_vs_avg
+        for t in teams:
+            if t in prev_teams and t in v.index:
+                prior[t] = (ca * np.log(v[t]), cd * np.log(v[t]))
+    return prior, pp
 
 
 # ---------------------------------------------------------------- backtest
@@ -287,6 +336,26 @@ def backtest(history: pd.DataFrame, games_in: int = 8, n_sims: int = 4000) -> pd
     return pd.DataFrame(rows).round(3)
 
 
+def odds_history(allm, current, teams, prior, n_sims=3000) -> pd.DataFrame:
+    """Predictions as they would have looked after each round of this season."""
+    tv = pd.concat([current[["date", "home_team"]].rename(columns={"home_team": "t"}),
+                    current[["date", "away_team"]].rename(columns={"away_team": "t"})]).sort_values("date")
+    tv["n"] = tv.groupby("t").cumcount() + 1
+    snaps = []
+    for k in range(1, int(tv.groupby("t").n.max().min()) + 1):
+        cutoff = tv[tv.n == k].date.max() + pd.Timedelta(days=1)
+        played = current[current.date < cutoff]
+        model = fit(allm, cutoff, teams, prior)
+        pts, gd, gf, _ = simulate(model, teams, played, n_sims=n_sims)
+        summ, _ = summarise(teams, pts, gd, gf, played)
+        summ.insert(0, "round", k)
+        summ.insert(1, "as_of", played.date.max().date())
+        summ.insert(2, "matches_played", len(played))
+        snaps.append(summ[["round", "as_of", "matches_played", "team", "expected_points",
+                           "title_pct", "top4_pct", "relegation_pct"]])
+    return pd.concat(snaps, ignore_index=True).round(2)
+
+
 # ---------------------------------------------------------------- run
 def run(do_backtest: bool = True):
     OUT.mkdir(parents=True, exist_ok=True)
@@ -315,7 +384,7 @@ def run(do_backtest: bool = True):
         "team": teams,
         "attack": [model["att"][t] for t in teams],
         "defence": [model["def"][t] for t in teams],
-        "promoted": [prior[t] != (0.0, 0.0) for t in teams],
+        "promoted": [prior[t] == pp for t in teams],
     })
     # Express ratings as goals per game vs an average team on a neutral pitch
     ratings["goals_scored_per_game"] = np.exp(model["mu"] + model["home"] / 2 + ratings.attack)
@@ -330,15 +399,9 @@ def run(do_backtest: bool = True):
                    "home_win_pct": 100 * ph, "draw_pct": 100 * pdw, "away_win_pct": 100 * pa_})
     pd.DataFrame(fx).round(2).to_csv(OUT / "remaining_fixtures.csv", index=False)
 
-    # Odds history: one snapshot per distinct "matches played" count
-    hist_path = OUT / "odds_history.csv"
-    snap = summ[["as_of", "matches_played", "team", "expected_points", "title_pct", "top4_pct",
-                 "relegation_pct"]].round(2)
-    if hist_path.exists():
-        old = pd.read_csv(hist_path)
-        old = old[old.matches_played != len(current)]
-        snap = pd.concat([old, snap], ignore_index=True)
-    snap.sort_values(["matches_played", "expected_points"], ascending=[True, False]).to_csv(hist_path, index=False)
+    # Odds history: replay the season round by round with today's model, so the
+    # "how the odds have changed" chart is always consistent
+    odds_history(allm, current, teams, prior).to_csv(OUT / "odds_history.csv", index=False)
 
     # How well did our pre-match chances match the bookmakers on games already played?
     if {"AvgH", "AvgD", "AvgA"} <= set(current.columns):

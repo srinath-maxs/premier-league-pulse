@@ -30,25 +30,30 @@ An end-to-end analytics project covering every Premier League season from **2014
 
 ## Season Predictor: how it works
 
-1. **Team ratings:** every club gets an attack and a defence rating, fitted to recent Premier League results with recent matches counting most (a four-month-old match counts half as much as one played this week). Promoted clubs start from what promoted teams have typically looked like.
-2. **Simulation:** every remaining match is played out 10,000 times with random Poisson scorelines, with a little extra randomness in team strength because ratings are estimates.
-3. **Backtest:** the same method, run from the same point of every season since 2015/16 (as many games in as the current season), using only the results available then. Figures below are from 8 games in:
+1. **Team ratings:** every club gets an attack and a defence rating, fitted to recent Premier League results with recent matches counting most (a four-month-old match counts half as much as one played this week).
+2. **Starting point from squad value:** before results build up, ratings lean towards what last season's squad value (vs the league average) suggests. Promoted clubs start from what promoted teams have typically looked like. The link between squad value and ratings is learned only from earlier seasons.
+3. **Simulation:** every remaining match is played out 10,000 times with random Poisson scorelines, with a little extra randomness in team strength because ratings are estimates.
+4. **Backtest:** the same method, run from the same point of every season since 2015/16 (as many games in as the current season), using only the information available then:
 
-| | This model | Simple baseline |
-|---|---|---|
-| Final points, average error per team | **7.1** | 11.5 (keep the current pace) |
-| Final position, average error | **2.2 places** | – |
-| Title-odds error (Brier score) | **0.53** | 0.95 (every club equal) |
-| Relegation-odds error (Brier score) | **1.25** | 2.55 (every club equal) |
-| Relegated teams in its predicted bottom 3 | **2.1 of 3** | – |
+| | 8 games in | 13 games in | Simple baseline |
+|---|---|---|---|
+| Final points, average error per team | **6.9** | **6.3** | 11.5 / 7.9 (keep the current pace) |
+| Final position, average error | **2.2 places** | **2.1 places** | – |
+| Title-odds error (Brier score) | **0.54** | **0.37** | 0.95 (every club equal) |
+| Relegation-odds error (Brier score) | **1.24** | **1.36** | 2.55 (every club equal) |
+| Relegated teams in its predicted bottom 3 | **2.1 of 3** | **1.9 of 3** | – |
 
-### Updating the predictions during the season
+Adding squad value improved the backtest: points error 7.13 → 6.93 (8 games in) and 6.38 → 6.24 (13 games in), with better match predictions (log loss 0.981 → 0.977).
+
+### Automatic updates
+A GitHub Actions workflow (`.github/workflows/update-predictions.yml`) runs every day at 06:30 UTC: it downloads the latest results from football-data.co.uk and, if there are new matches, re-runs `src/predict.py` and commits the new predictions. Streamlit Cloud then updates the live app by itself. To update immediately: **Actions → Update predictions → Run workflow**.
+
+To run it by hand instead:
 ```bash
 curl -L -o data/manual/season-2627.csv https://www.football-data.co.uk/mmz4281/2627/E0.csv
 python src/predict.py
-git add . && git commit -m "Update predictions" && git push
 ```
-Each run adds a snapshot, so the app shows how the odds change over the season.
+The "how the odds have changed" chart is rebuilt round by round on every run.
 
 ## Headline findings
 

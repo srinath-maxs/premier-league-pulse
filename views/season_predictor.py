@@ -19,7 +19,7 @@ played = int(odds.matches_played.iloc[0])
 
 st.title("Season Predictor")
 st.caption(f"2026/27, after {played} of 380 matches (results up to {as_of:%-d %B %Y}). "
-           "Every remaining match is simulated 10,000 times.")
+           "Every remaining match is simulated 10,000 times. Updates automatically every day.")
 
 fav = odds.sort_values("title_pct").iloc[-1]
 second = odds.sort_values("title_pct").iloc[-2]
@@ -161,7 +161,7 @@ with tab_strength:
     best_def = r.loc[r.goals_conceded_per_game.idxmin()]
     insight(f"Best attack: **{best_att.team}** ({best_att.goals_scored_per_game:.2f} goals per game). "
             f"Best defence: **{best_def.team}** ({best_def.goals_conceded_per_game:.2f} conceded per game). "
-            "Promoted clubs start from what promoted teams have typically looked like and move as "
+            "Ratings start from each squad's value (promoted clubs from a typical promoted team) and move as "
             "their results come in.")
 
 # ------------------------------------------------------------------ trust
@@ -220,13 +220,17 @@ with st.expander("How it works"):
 1. **Team ratings.** Every club gets an attack rating and a defence rating, fitted to recent Premier
    League results. Recent matches count more: a match from about four months ago counts half as much as
    one played this week.
-2. **Promoted clubs** start from what promoted teams have typically looked like, then move as their
-   results come in.
+2. **Starting point.** Before the results speak, each club's ratings lean towards what its squad is
+   worth: last season's squad value compared with the league average (a richer squad starts stronger).
+   Promoted clubs start from what promoted teams have typically looked like. As results come in, they
+   matter more and the starting point matters less. Adding squad value made the backtest more accurate.
 3. **Simulation.** Every remaining match is played out 10,000 times with realistic random scorelines
    from those ratings. Each simulated season also varies team strength a little, because ratings are
    estimates. Counting the outcomes gives each club's chances.
 4. **Checked against history.** The same method, run from the same point of every past season since
    2015/16, is compared with what actually happened (see *Can you trust it?*).
+5. **Always up to date.** Every day a GitHub robot downloads the latest results, re-runs the model and
+   updates this page.
 """)
 
 footer()
