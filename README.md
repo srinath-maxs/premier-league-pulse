@@ -45,6 +45,17 @@ An end-to-end analytics project covering every Premier League season from **2014
 
 Adding squad value improved the backtest: points error 7.13 → 6.93 (8 games in) and 6.38 → 6.24 (13 games in), with better match predictions (log loss 0.981 → 0.977).
 
+### Model vs the bookmakers (`src/benchmark.py`)
+Refitted before every round of every season since 2015/16 and compared with average bookmaker odds (football-data.co.uk) on ~3,800 matches:
+
+| | Log loss (lower is better) | Right result picked |
+|---|---|---|
+| Simple guess (base rates) | 1.066 | – |
+| **This model** | **0.973** | **53.7%** |
+| Bookmakers | 0.959 | 54.9% |
+
+The model closes about 88% of the gap between a simple guess and the bookmakers, without team news or injuries. xG is only available from 2026/27; on this season's first 100 matches, mixing xG into the ratings changed log loss by under 0.003 (not enough evidence), so the model uses goals only for now.
+
 ### Automatic updates
 A GitHub Actions workflow (`.github/workflows/update-predictions.yml`) runs every day at 06:30 UTC: it downloads the latest results from football-data.co.uk and, if there are new matches, re-runs `src/predict.py` and commits the new predictions. Streamlit Cloud then updates the live app by itself. To update immediately: **Actions → Update predictions → Run workflow**.
 
@@ -98,6 +109,7 @@ python src/fetch_data.py      # downloads ~300 MB, a few minutes
 python src/build_dataset.py   # builds data/processed/
 python src/analysis.py        # manager-bounce comparison
 python src/predict.py         # Season Predictor + backtest
+python src/benchmark.py       # model vs bookmakers, xG test
 streamlit run app.py          # opens the dashboard in your browser
 ```
 

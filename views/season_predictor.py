@@ -13,6 +13,8 @@ fixtures = pd.read_csv(P / "remaining_fixtures.csv")
 dist = pd.read_csv(P / "position_probabilities.csv").set_index("team")
 backtest = pd.read_csv(P / "backtest.csv")
 history = pd.read_csv(P / "odds_history.csv")
+bench = pd.read_csv(P / "benchmark_bookmakers.csv") if (P / "benchmark_bookmakers.csv").exists() else None
+bench_xg = pd.read_csv(P / "benchmark_xg.csv") if (P / "benchmark_xg.csv").exists() else None
 
 as_of = pd.to_datetime(odds.as_of.iloc[0])
 played = int(odds.matches_played.iloc[0])
@@ -198,6 +200,33 @@ with tab_trust:
                      "relegated_in_model_bottom3": st.column_config.NumberColumn("Called correctly", format="%d of 3"),
                      "mae_points_model": st.column_config.NumberColumn("Points error", format="%.1f"),
                  })
+
+    if bench is not None:
+        st.subheader("Model vs the bookmakers",
+                     help="Before every round of every season since 2015/16, the model was refitted on "
+                          "results up to that point and predicted the round. Its win/draw/loss chances are "
+                          "compared with the average bookmaker odds (margin removed). Log loss measures how "
+                          "surprised a forecast is by what actually happened: lower is better.")
+        b = bench.mean(numeric_only=True)
+        gap = (b.logloss_naive - b.logloss_model) / (b.logloss_naive - b.logloss_bookmakers)
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Our model", f"{b.logloss_model:.3f}", f"picks the right result {b.accuracy_model:.0%} of the time",
+                  delta_color="off", delta_arrow="off")
+        k2.metric("Bookmakers", f"{b.logloss_bookmakers:.3f}",
+                  f"right {b.accuracy_bookmakers:.0%} of the time", delta_color="off", delta_arrow="off")
+        k3.metric("Simple guess", f"{b.logloss_naive:.3f}", "same chances for every match",
+                  delta_color="off", delta_arrow="off")
+        txt = (f"Over {int(bench.matches.sum()):,} matches the model closes about **{gap:.0%} of the gap** "
+               "between a simple guess and the bookmakers, whose odds are set just before kick-off with "
+               "team news the model never sees.")
+        if bench_xg is not None:
+            base = bench_xg.set_index("xg_weight")
+            txt += (f" This season so far ({int(base.matches.iloc[0])} matches) the model scores "
+                    f"{base.loc[0.0, 'logloss_model']:.3f} against the bookmakers' "
+                    f"{base.loc[0.0, 'logloss_bookmakers']:.3f}. Mixing in xG changed the score by less than "
+                    f"{abs(base.logloss_model.max() - base.logloss_model.min()) + 0.001:.3f}, too little to be "
+                    "sure it helps, so the model uses goals only for now.")
+        insight(txt)
 
     snaps = history.matches_played.nunique()
     st.subheader("How the odds have changed")
