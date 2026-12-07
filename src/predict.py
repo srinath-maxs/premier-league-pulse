@@ -401,7 +401,13 @@ def run(do_backtest: bool = True):
 
     # Odds history: replay the season round by round with today's model, so the
     # "how the odds have changed" chart is always consistent
-    odds_history(allm, current, teams, prior).to_csv(OUT / "odds_history.csv", index=False)
+    hist = odds_history(allm, current, teams, prior)
+    # the latest round uses the full 10,000-simulation numbers shown on the rest of the page
+    last = hist["round"].max()
+    latest = hist[hist["round"] == last][["round", "as_of", "matches_played", "team"]].merge(
+        summ[["team", "expected_points", "title_pct", "top4_pct", "relegation_pct"]], on="team")
+    hist = pd.concat([hist[hist["round"] < last], latest], ignore_index=True).round(2)
+    hist.to_csv(OUT / "odds_history.csv", index=False)
 
     # How well did our pre-match chances match the bookmakers on games already played?
     if {"AvgH", "AvgD", "AvgA"} <= set(current.columns):
