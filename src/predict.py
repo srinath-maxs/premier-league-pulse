@@ -192,6 +192,7 @@ def summarise(teams, pts, gd, gf, played):
     now["expected_position"] = pos.mean(axis=0)
     now["title_pct"] = 100 * (pos == 1).mean(axis=0)
     now["top4_pct"] = 100 * (pos <= 4).mean(axis=0)
+    now["top6_pct"] = 100 * (pos <= 6).mean(axis=0)
     now["relegation_pct"] = 100 * (pos >= 18).mean(axis=0)
     return now.sort_values("expected_points", ascending=False).reset_index(drop=True), pos
 
@@ -352,7 +353,7 @@ def odds_history(allm, current, teams, prior, n_sims=3000) -> pd.DataFrame:
         summ.insert(1, "as_of", played.date.max().date())
         summ.insert(2, "matches_played", len(played))
         snaps.append(summ[["round", "as_of", "matches_played", "team", "expected_points",
-                           "title_pct", "top4_pct", "relegation_pct"]])
+                           "title_pct", "top4_pct", "top6_pct", "relegation_pct"]])
     return pd.concat(snaps, ignore_index=True).round(2)
 
 
@@ -405,7 +406,7 @@ def run(do_backtest: bool = True):
     # the latest round uses the full 10,000-simulation numbers shown on the rest of the page
     last = hist["round"].max()
     latest = hist[hist["round"] == last][["round", "as_of", "matches_played", "team"]].merge(
-        summ[["team", "expected_points", "title_pct", "top4_pct", "relegation_pct"]], on="team")
+        summ[["team", "expected_points", "title_pct", "top4_pct", "top6_pct", "relegation_pct"]], on="team")
     hist = pd.concat([hist[hist["round"] < last], latest], ignore_index=True).round(2)
     hist.to_csv(OUT / "odds_history.csv", index=False)
 

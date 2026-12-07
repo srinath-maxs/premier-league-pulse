@@ -108,6 +108,15 @@ def xg_test(history, current) -> pd.DataFrame:
         p = p.div(p.sum(axis=1), axis=0)
         mk["mkt_h"], mk["mkt_d"], mk["mkt_a"] = p.AvgH, p.AvgD, p.AvgA
         r = r.merge(mk.drop(columns=["AvgH", "AvgD", "AvgA"]), on=["date", "home_team", "away_team"])
+        if w == 0.0:
+            keep = r.merge(real[["date", "home_team", "away_team", "home_goals", "away_goals"]],
+                           on=["date", "home_team", "away_team"])
+            p = keep[["mod_h", "mod_d", "mod_a"]].to_numpy(); q = keep[["mkt_h", "mkt_d", "mkt_a"]].to_numpy()
+            idx = np.arange(len(keep)); o = keep.outcome.to_numpy()
+            keep["model_chance_of_result"] = p[idx, o]
+            keep["bookmaker_chance_of_result"] = q[idx, o]
+            keep.round({c: 4 for c in keep.select_dtypes("number").columns}).to_csv(
+                OUT / "benchmark_matches_current.csv", index=False)
         rows.append({"xg_weight": w, "matches": len(r), "logloss_model": logloss(r, "mod"),
                      "logloss_bookmakers": logloss(r, "mkt")})
         print(f"  xG weight {w:.1f}: model {rows[-1]['logloss_model']:.3f} "

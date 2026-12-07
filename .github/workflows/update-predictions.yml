@@ -3,6 +3,7 @@
 # Every day at 06:30 UTC (12:00 in India) GitHub runs this on its own servers:
 #   1. downloads the latest Premier League results from football-data.co.uk
 #   2. if there are new results, re-runs src/predict.py (ratings, 10,000 simulations, backtest)
+#      and src/benchmark.py (model vs the bookmakers, match by match)
 #   3. commits the new prediction files, which makes Streamlit Cloud update the live app
 #
 # To update straight away: GitHub repo -> Actions -> "Update predictions" -> "Run workflow".
@@ -55,6 +56,10 @@ jobs:
       - name: Re-run the predictor
         if: steps.download.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: python src/predict.py
+
+      - name: Re-run the bookmaker comparison
+        if: steps.download.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: python src/benchmark.py
 
       - name: Commit new predictions
         if: steps.download.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'

@@ -4,7 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui import DATA, GRID, INK, LINE, MUTED, SERIES, SURFACE, footer, insight, style
+from ui import DATA, GRID, INK, LINE, MAX_CLUBS, MUTED, SERIES, SURFACE, SYMBOLS, footer, insight, style
 
 P = DATA / "predictions"
 odds = pd.read_csv(P / "current_odds.csv")
@@ -15,6 +15,9 @@ backtest = pd.read_csv(P / "backtest.csv")
 history = pd.read_csv(P / "odds_history.csv")
 bench = pd.read_csv(P / "benchmark_bookmakers.csv") if (P / "benchmark_bookmakers.csv").exists() else None
 bench_xg = pd.read_csv(P / "benchmark_xg.csv") if (P / "benchmark_xg.csv").exists() else None
+bench_matches = (pd.read_csv(P / "benchmark_matches_current.csv", parse_dates=["date"])
+                 if (P / "benchmark_matches_current.csv").exists() else None)
+CLUBS = sorted(odds.team)
 
 as_of = pd.to_datetime(odds.as_of.iloc[0])
 played = int(odds.matches_played.iloc[0])
@@ -33,8 +36,9 @@ c2.metric("Closest challenger", f"{second.team}", f"{second.title_pct:.0f}% chan
 c3.metric("Most at risk of relegation", f"{risk.team}", f"{risk.relegation_pct:.0f}% chance",
           delta_color="off", delta_arrow="off")
 
-tab_odds, tab_finish, tab_matches, tab_strength, tab_trust = st.tabs(
-    ["🏆 Odds", "📊 Final table", "📅 Match odds", "⚔️ Team strength", "✅ Can you trust it?"])
+tab_odds, tab_over_time, tab_finish, tab_matches, tab_strength, tab_trust = st.tabs(
+    ["🏆 Odds", "📈 Odds over time", "📊 Final table", "📅 Match odds", "⚔️ Team strength",
+     "✅ Can you trust it?"])
 
 # ------------------------------------------------------------------ odds table
 with tab_odds:
@@ -66,6 +70,85 @@ with tab_odds:
                                              for _, r in likely_down.iterrows())
                 + " have at least a one-in-three chance of going down.")
     insight(txt)
+
+    st.subheader("Who finishes where?",
+                 help="Pick a range of league positions to see each club's chance of finishing "
+                      "anywhere in it, across the 10,000 simulated seasons.")
+    PRESETS = {"Relegation (18th–20th)": (18, 20), "Champions (1st)": (1, 1),
+               "Top 4 (Champions League)": (1, 4), "Top 6 (Europe)": (1, 6),
+               "Top half (1st–10th)": (1, 10), "Bottom half (11th–20th)": (11, 20),
+               "Choose my own range": None}
+    p1, p2 = st.columns([2, 3])
+    with p1:
+        preset = st.selectbox("Positions", list(PRESETS))
+        if PRESETS[preset] is None:
+            lo, hi = st.select_slider("From – to", options=list(range(1, 21)), value=(15, 17))
+        else:
+            lo, hi = PRESETS[preset]
+    with p2:
+        picked = st.multiselect("Clubs (leave empty to show all 20)", CLUBS, key="pos_clubs")
+    chance = dist[[str(i) for i in range(lo, hi + 1)]].sum(axis=1).rename("chance").reset_index()
+    if picked:
+        chance = chance[chance.team.isin(picked)]
+    chance = chance.sort_values("chance")
+    label = f"{lo}{'' if lo == hi else f'–{hi}'}"
+    where = f"in position {lo}" if lo == hi else f"in positions {lo}–{hi}"
+    fig = go.Figure(go.Bar(
+        x=chance.chance, y=chance.team, orientation="h", marker_color=SERIES[0],
+        text=chance.chance.map(lambda v: f"{v:.1f}%" if v >= 0.05 else "<0.1%"), textposition="outside",
+        cliponaxis=False, hovertemplate=f"<b>%{{y}}</b><br>Chance of finishing {label}: %{{x:.1f}}%<extra></extra>"))
+    fig.update_xaxes(range=[0, 112], title=f"Chance of finishing in position {label} (%)", showgrid=True,
+                     gridcolor=GRID)
+    st.plotly_chart(style(fig, max(220, 34 * len(chance) + 80), legend=False), width="stretch")
+    top3 = chance.sort_values("chance", ascending=False).head(3)
+    top3 = top3[top3.chance >= 0.5]
+    if len(top3):
+        insight(f"Most likely to finish {where}: " + ", ".join(
+            f"**{r.team}** ({r.chance:.0f}%)" for _, r in top3.iterrows()) + ".")
+    else:
+        insight(f"None of these clubs has even a 1-in-200 chance of finishing {where}.")
+
+# ------------------------------------------------------------------ odds over time
+with tab_over_time:
+    st.subheader("How the odds have changed",
+                 help="The model re-run after every round of the season, using only the results "
+                      "available at that point.")
+    MEASURES = {"Title chance (%)": "title_pct", "Top 4 chance (%)": "top4_pct",
+                "Top 6 chance (%)": "top6_pct", "Relegation chance (%)": "relegation_pct",
+                "Predicted final points": "expected_points"}
+    if history["round"].nunique() < 2:
+        st.caption("Available after the second round of the season.")
+    else:
+        o1, o2 = st.columns([2, 3])
+        measure = o1.selectbox("Measure", list(MEASURES))
+        col = MEASURES[measure]
+        latest = history[history["round"] == history["round"].max()]
+        default = list(latest.nlargest(4, col).team)
+        with o2:
+            clubs = st.multiselect(f"Clubs (up to {MAX_CLUBS})", CLUBS, default=default,
+                                   max_selections=MAX_CLUBS, key=f"time_clubs_{col}")
+        fig = go.Figure()
+        for i, club in enumerate(clubs):
+            h = history[history.team == club].sort_values("round")
+            fig.add_trace(go.Scatter(
+                x=h["round"], y=h[col], name=club, mode="lines+markers",
+                line=dict(color=SERIES[i], width=2), marker=dict(size=8, symbol=SYMBOLS[i]),
+                customdata=h[["as_of"]],
+                hovertemplate=f"<b>{club}</b><br>After round %{{x}} (%{{customdata[0]}})<br>"
+                              f"{measure}: %{{y:.1f}}<extra></extra>"))
+        fig.update_xaxes(title="Round", dtick=1)
+        fig.update_yaxes(title=measure, rangemode="tozero")
+        st.plotly_chart(style(fig, 440), width="stretch")
+        if clubs:
+            moves = []
+            for club in clubs:
+                h = history[history.team == club].sort_values("round")
+                moves.append((club, h[col].iloc[0], h[col].iloc[-1]))
+            biggest = max(moves, key=lambda m: abs(m[2] - m[1]))
+            unit = "" if col == "expected_points" else "%"
+            insight(f"Biggest change: **{biggest[0]}**, from {biggest[1]:.0f}{unit} after round 1 to "
+                    f"{biggest[2]:.0f}{unit} now. " + " ".join(
+                        f"{c}: {a:.0f}{unit} → {b:.0f}{unit}." for c, a, b in moves if c != biggest[0]))
 
 # ------------------------------------------------------------------ final table
 with tab_finish:
@@ -228,21 +311,56 @@ with tab_trust:
                     "sure it helps, so the model uses goals only for now.")
         insight(txt)
 
-    snaps = history.matches_played.nunique()
-    st.subheader("How the odds have changed")
-    if snaps < 2:
-        st.caption("This is the first prediction of the season. Each time the results file is updated "
-                   "and the model re-run, a new point is added here.")
-    else:
-        top = odds.nlargest(4, "title_pct").team
         fig = go.Figure()
-        for i, t in enumerate(top):
-            h = history[history.team == t]
-            fig.add_trace(go.Scatter(x=h.matches_played, y=h.title_pct, name=t, mode="lines+markers",
-                                     line=dict(color=SERIES[i], width=2), marker=dict(size=8)))
-        fig.update_xaxes(title="Matches played")
-        fig.update_yaxes(title="Title chance (%)", rangemode="tozero")
+        for name, col, colour, sym in [("Our model", "logloss_model", SERIES[0], "circle"),
+                                       ("Bookmakers", "logloss_bookmakers", SERIES[1], "square"),
+                                       ("Simple guess", "logloss_naive", MUTED, "diamond")]:
+            fig.add_trace(go.Scatter(x=bench.season, y=bench[col], name=name, mode="lines+markers",
+                                     line=dict(color=colour, width=2, dash="dot" if col == "logloss_naive" else None),
+                                     marker=dict(size=8, symbol=sym),
+                                     hovertemplate=f"<b>{name}</b> %{{x}}: %{{y:.3f}}<extra></extra>"))
+        fig.update_xaxes(type="category")
+        fig.update_yaxes(title="Log loss")
+        st.markdown("**Season by season** (lower is better)")
         st.plotly_chart(style(fig, 380), width="stretch")
+        wins = int((bench.logloss_model < bench.logloss_bookmakers).sum())
+        close = bench.assign(d=bench.logloss_model - bench.logloss_bookmakers).sort_values("d").iloc[0]
+        st.caption(f"The model beat the bookmakers in {wins} of {len(bench)} seasons; its closest season was "
+                   f"{close.season} ({close.logloss_model:.3f} vs {close.logloss_bookmakers:.3f}).")
+
+    if bench_matches is not None:
+        st.subheader("This season, match by match",
+                     help="Before each round, the model was refitted on results up to that point. "
+                          "'Saw it' columns show how likely each side thought the actual result "
+                          "was; higher means it saw it coming.")
+        bm_clubs = st.multiselect("Clubs (leave empty for every match)", CLUBS, key="bench_clubs")
+        bm = bench_matches.copy()
+        if bm_clubs:
+            bm = bm[bm.home_team.isin(bm_clubs) | bm.away_team.isin(bm_clubs)]
+        bm["Match"] = bm.home_team + " " + bm.home_goals.astype(int).astype(str) + "–" + \
+            bm.away_goals.astype(int).astype(str) + " " + bm.away_team
+        fmt = lambda h, d, a: f"{100 * h:.0f} / {100 * d:.0f} / {100 * a:.0f}"
+        bm["Model (H / D / A %)"] = [fmt(*x) for x in bm[["mod_h", "mod_d", "mod_a"]].to_numpy()]
+        bm["Bookmakers (H / D / A %)"] = [fmt(*x) for x in bm[["mkt_h", "mkt_d", "mkt_a"]].to_numpy()]
+        diff = bm.model_chance_of_result - bm.bookmaker_chance_of_result
+        bm["Closer"] = np.where(diff.abs() < 0.02, "Level", np.where(diff > 0, "Model", "Bookmakers"))
+        bm = bm.sort_values("date", ascending=False)
+        st.dataframe(
+            bm[["round", "date", "Match", "Model (H / D / A %)", "Bookmakers (H / D / A %)",
+                "model_chance_of_result", "bookmaker_chance_of_result", "Closer"]],
+            hide_index=True, width="stretch", height=min(36 * (len(bm) + 1) + 4, 560),
+            column_config={
+                "round": st.column_config.NumberColumn("Round", format="%d"),
+                "date": st.column_config.DateColumn("Date", format="D MMM"),
+                "model_chance_of_result": st.column_config.ProgressColumn(
+                    "Model saw it", format="%.2f", min_value=0, max_value=1),
+                "bookmaker_chance_of_result": st.column_config.ProgressColumn(
+                    "Bookies saw it", format="%.2f", min_value=0, max_value=1),
+            })
+        n_model = int((bm.Closer == "Model").sum()); n_book = int((bm.Closer == "Bookmakers").sum())
+        who = "these clubs' matches" if bm_clubs else "every match this season"
+        st.caption(f"Across {who} ({len(bm)}): the model was closer {n_model} times, the bookmakers "
+                   f"{n_book} times, level {len(bm) - n_model - n_book} times (within 2 points).")
 
 with st.expander("How it works"):
     st.markdown("""
