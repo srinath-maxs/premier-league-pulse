@@ -1,12 +1,12 @@
 season,games_in,cutoff,mae_points_model,mae_points_pace,mae_position_model,champion,champion_title_pct,favourite,favourite_title_pct,relegated_actual,relegated_in_model_bottom3,brier_title_model,brier_title_naive,brier_releg_model,brier_releg_naive,logloss_matches_model,logloss_matches_naive
-2015/16,13,2015-11-24,5.701,6.419,1.841,Leicester City,6.95,Arsenal,36.875,"Aston Villa, Newcastle United, Norwich City",1,1.1,0.95,1.645,2.55,1.043,1.08
-2016/17,13,2016-11-28,5.867,6.915,1.786,Chelsea,35.7,Chelsea,35.7,"Hull City, Middlesbrough, Sunderland",2,0.548,0.95,1.43,2.55,0.92,1.023
-2017/18,13,2017-11-27,5.773,8.504,2.779,Manchester City,92.525,Manchester City,92.525,"Stoke City, Swansea City, West Brom",1,0.007,0.95,2.202,2.55,0.961,1.068
-2018/19,13,2018-11-27,5.618,10.058,1.44,Manchester City,84.125,Manchester City,84.125,"Cardiff City, Fulham, Huddersfield Town",2,0.042,0.95,0.969,2.55,0.905,1.03
-2019/20,13,2019-11-26,5.804,7.708,1.717,Liverpool,83.625,Liverpool,83.625,"Bournemouth, Norwich City, Watford",2,0.043,0.95,1.329,2.55,0.984,1.058
-2020/21,13,2020-12-27,5.537,9.332,2.081,Manchester City,21.425,Liverpool,63.2,"Fulham, Sheffield United, West Brom",3,1.025,0.95,0.339,2.55,1.014,1.095
-2021/22,13,2021-12-03,6.151,6.352,1.757,Manchester City,38.3,Liverpool,39.125,"Burnley, Norwich City, Watford",2,0.584,0.95,1.638,2.55,0.939,1.061
-2022/23,13,2022-11-07,8.286,8.684,2.905,Manchester City,79.9,Manchester City,79.9,"Leeds United, Leicester City, Southampton",0,0.073,0.95,3.393,2.55,0.99,1.049
-2023/24,13,2023-11-28,5.963,7.108,1.715,Manchester City,48.575,Manchester City,48.575,"Burnley, Luton Town, Sheffield United",3,0.363,0.95,0.407,2.55,0.944,1.055
-2024/25,13,2024-12-02,7.726,8.181,2.084,Liverpool,68.95,Liverpool,68.95,"Ipswich Town, Leicester City, Southampton",3,0.144,0.95,0.58,2.55,1.006,1.087
-2025/26,13,2025-12-01,6.318,7.708,2.551,Arsenal,69.05,Arsenal,69.05,"Burnley, West Ham, Wolves",2,0.143,0.95,1.022,2.55,1.073,1.107
+2015/16,14,2015-11-30,5.864,6.886,2.086,Leicester City,6.3,Manchester City,33.275,"Aston Villa, Newcastle United, Norwich City",2,1.112,0.95,1.333,2.55,1.039,1.078
+2016/17,14,2016-12-06,6.356,7.214,1.928,Chelsea,51.075,Chelsea,51.075,"Hull City, Middlesbrough, Sunderland",1,0.314,0.95,1.907,2.55,0.918,1.027
+2017/18,14,2017-11-30,5.641,8.243,2.611,Manchester City,91.525,Manchester City,91.525,"Stoke City, Swansea City, West Brom",1,0.01,0.95,2.282,2.55,0.97,1.069
+2018/19,14,2018-12-03,5.753,9.336,1.456,Manchester City,82.775,Manchester City,82.775,"Cardiff City, Fulham, Huddersfield Town",2,0.052,0.95,1.144,2.55,0.91,1.034
+2019/20,14,2019-12-02,6.467,7.886,1.991,Liverpool,86.325,Liverpool,86.325,"Bournemouth, Norwich City, Watford",2,0.029,0.95,1.202,2.55,0.985,1.056
+2020/21,14,2020-12-29,5.576,8.743,2.067,Manchester City,30.75,Liverpool,50.75,"Fulham, Sheffield United, West Brom",3,0.751,0.95,0.369,2.55,1.002,1.09
+2021/22,14,2021-12-06,5.936,5.711,1.771,Manchester City,41.975,Liverpool,43.9,"Burnley, Norwich City, Watford",2,0.549,0.95,1.3,2.55,0.939,1.063
+2022/23,14,2022-11-14,7.509,7.749,2.595,Manchester City,58.2,Manchester City,58.2,"Leeds United, Leicester City, Southampton",1,0.315,0.95,3.1,2.55,0.982,1.051
+2023/24,14,2023-12-04,5.524,6.407,1.663,Manchester City,38.525,Manchester City,38.525,"Burnley, Luton Town, Sheffield United",3,0.524,0.95,0.315,2.55,0.943,1.057
+2024/25,14,2024-12-06,7.417,7.2,2.029,Liverpool,57.325,Liverpool,57.325,"Ipswich Town, Leicester City, Southampton",2,0.269,0.95,0.744,2.55,1.01,1.094
+2025/26,14,2025-12-05,5.522,7.221,2.542,Arsenal,72.4,Arsenal,72.4,"Burnley, West Ham, Wolves",2,0.126,0.95,0.612,2.55,1.064,1.104

@@ -1,21 +1,21 @@
 team,attack,defence,promoted,goals_scored_per_game,goals_conceded_per_game
-Arsenal,0.189,0.364,False,1.628,0.936
-Aston Villa,0.064,-0.067,False,1.436,1.44
-Bournemouth,0.044,0.086,False,1.409,1.236
-Brentford,0.153,0.111,False,1.57,1.206
-Brighton,0.1,0.215,False,1.49,1.087
-Chelsea,0.147,-0.156,False,1.56,1.575
-Coventry City,-0.162,-0.279,True,1.146,1.781
-Crystal Palace,-0.125,-0.318,False,1.189,1.851
-Everton,-0.179,-0.033,False,1.127,1.392
-Fulham,-0.21,0.046,False,1.092,1.287
-Hull City,-0.14,0.012,True,1.171,1.332
-Ipswich Town,-0.163,-0.315,True,1.145,1.846
-Leeds United,-0.081,0.133,False,1.243,1.18
-Liverpool,0.18,0.147,False,1.614,1.164
-Manchester City,0.284,0.142,False,1.791,1.169
-Manchester United,0.037,-0.216,False,1.398,1.672
-Newcastle United,0.021,-0.04,False,1.375,1.402
-Nottingham Forest,-0.081,0.015,False,1.243,1.327
-Sunderland,-0.337,-0.08,False,0.962,1.46
-Tottenham,-0.098,0.091,False,1.222,1.23
+Arsenal,0.183,0.357,False,1.618,0.943
+Aston Villa,0.086,-0.117,False,1.468,1.514
+Bournemouth,0.007,0.054,False,1.356,1.276
+Brentford,0.139,0.121,False,1.548,1.194
+Brighton,0.065,0.245,False,1.438,1.054
+Chelsea,0.183,-0.114,False,1.617,1.51
+Coventry City,-0.17,-0.306,True,1.136,1.83
+Crystal Palace,-0.07,-0.336,False,1.256,1.885
+Everton,-0.157,-0.061,False,1.151,1.431
+Fulham,-0.181,0.021,False,1.124,1.319
+Hull City,-0.102,0.069,True,1.216,1.257
+Ipswich Town,-0.163,-0.315,True,1.144,1.845
+Leeds United,-0.077,0.125,False,1.247,1.189
+Liverpool,0.143,0.103,False,1.554,1.215
+Manchester City,0.271,0.156,False,1.766,1.153
+Manchester United,0.058,-0.212,False,1.427,1.665
+Newcastle United,-0.028,-0.041,False,1.31,1.403
+Nottingham Forest,-0.114,0.05,False,1.202,1.281
+Sunderland,-0.334,-0.041,False,0.964,1.404
+Tottenham,-0.098,0.103,False,1.222,1.215
